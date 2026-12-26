@@ -1,9 +1,10 @@
-const CACHE_NAME = "word-pop-v3.0.0";
+const CACHE_NAME = "word-pop-v4.0.0";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./script.js",
+  "./content.js",
   "./manifest.webmanifest",
   "./assets/app-icon.svg",
   "./assets/app-icon-192.png",

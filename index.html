@@ -28,12 +28,16 @@
         <a class="brand" href="#" aria-label="Word Pop 首页">
           <span class="brand-mark">W</span>
           <span>
-            <strong>Word Pop <em>v3</em></strong>
-            <small>你的 IELTS 6.5 练习路线</small>
+            <strong>Word Pop <em>v4</em></strong>
+            <small id="brand-subtitle">你的个性化英语练习路线</small>
           </span>
         </a>
 
         <div class="header-actions">
+          <button id="user-button" class="user-button" type="button" aria-label="打开学习档案">
+            <span id="user-avatar" aria-hidden="true">?</span>
+            <span id="user-name">登录</span>
+          </button>
           <button id="install-button" class="install-button" type="button" hidden>
             <span aria-hidden="true">＋</span> 安装到手机
           </button>
@@ -51,6 +55,17 @@
         </div>
       </header>
 
+      <nav class="course-switch" aria-label="选择课程">
+        <button class="course-button active" type="button" data-course="ielts" aria-pressed="true">
+          <span aria-hidden="true">6.5</span>
+          <span><strong>IELTS 路线</strong><small>能力分级与模拟口试</small></span>
+        </button>
+        <button class="course-button" type="button" data-course="primary" aria-pressed="false">
+          <span aria-hidden="true">湘</span>
+          <span><strong>湘少版小学</strong><small>三至六年级同步拓展</small></span>
+        </button>
+      </nav>
+
       <nav class="mode-switch" aria-label="选择练习模式">
         <button class="mode-button active" type="button" data-mode="fill" aria-pressed="true">
           <span aria-hidden="true">✎</span>
@@ -60,12 +75,16 @@
           <span aria-hidden="true">◉</span>
           <span><strong>口语练习</strong><small>跟读句子并获得反馈</small></span>
         </button>
+        <button id="mock-mode-button" class="mode-button" type="button" data-mode="mock" aria-pressed="false">
+          <span aria-hidden="true">✦</span>
+          <span><strong>模拟对话</strong><small>IELTS Speaking 三部分</small></span>
+        </button>
       </nav>
 
       <section class="profile-bar" aria-label="雅思学习路线">
-        <div class="goal-mark" aria-hidden="true"><strong>6.5</strong><small>GOAL</small></div>
+        <div class="goal-mark" aria-hidden="true"><strong id="route-goal">6.5</strong><small id="route-goal-label">GOAL</small></div>
         <div class="profile-copy">
-          <span>IELTS 学习路线</span>
+          <span id="route-label">IELTS 学习路线</span>
           <div class="profile-title-row">
             <strong id="profile-level">等待能力测试</strong>
             <small id="profile-distance">完成测试后匹配起点</small>
@@ -78,6 +97,16 @@
           能力测试
         </button>
       </section>
+
+      <button id="rewards-button" class="rewards-bar" type="button" aria-label="打开奖励中心">
+        <span class="level-orb"><small>LV.</small><strong id="learner-level">1</strong></span>
+        <span class="xp-copy">
+          <span><strong id="xp-title">新手学习者</strong><small id="xp-count">0 / 100 XP</small></span>
+          <span class="xp-track"><span id="xp-fill"></span></span>
+        </span>
+        <span class="coin-count"><span aria-hidden="true">●</span><strong id="coin-value">0</strong></span>
+        <span class="reward-arrow" aria-hidden="true">›</span>
+      </button>
 
       <section class="stats" aria-label="游戏统计">
         <article>
@@ -104,7 +133,7 @@
           <span id="difficulty-badge" class="badge">初级</span>
         </div>
 
-        <div class="prompt-wrap">
+        <div id="prompt-wrap" class="prompt-wrap">
           <p id="eyebrow" class="eyebrow">Fill in the missing word</p>
           <h1 id="sentence" class="sentence"></h1>
           <p id="word-guide" class="word-guide">请在下方输入缺失的单词</p>
@@ -183,6 +212,55 @@
           <p id="browser-note" class="browser-note" hidden>
             当前浏览器不支持语音识别。请用最新版 Chrome 或 Edge，并通过本地服务器打开游戏。
           </p>
+        </section>
+
+        <section id="mock-practice" class="mock-practice" hidden>
+          <div id="mock-setup" class="mock-setup">
+            <span class="mock-mark" aria-hidden="true">✦</span>
+            <p class="eyebrow">IELTS Speaking Simulator</p>
+            <h2>进行一次完整口语模拟</h2>
+            <p>依次练习 Part 1、Part 2 和 Part 3。可以使用麦克风，也可以输入回答。</p>
+            <label for="mock-scenario-select">选择本次话题</label>
+            <select id="mock-scenario-select"></select>
+            <button id="mock-start-button" class="primary-button" type="button">
+              开始模拟考试 <span aria-hidden="true">→</span>
+            </button>
+            <small>练习反馈不等同于官方雅思评分。</small>
+          </div>
+
+          <div id="mock-session" class="mock-session" hidden>
+            <div class="mock-session-header">
+              <span id="mock-part-badge">PART 1</span>
+              <span id="mock-question-count">1 / 6</span>
+            </div>
+            <div class="mock-progress"><span id="mock-progress-fill"></span></div>
+            <div id="mock-chat" class="mock-chat" aria-live="polite"></div>
+            <div class="mock-response-box">
+              <label class="sr-only" for="mock-response-input">输入你的英语回答</label>
+              <textarea id="mock-response-input" rows="4" placeholder="Type your answer in English…"></textarea>
+              <div class="mock-response-actions">
+                <button id="mock-listen-button" class="outline-button" type="button">🔊 听问题</button>
+                <button id="mock-mic-button" class="outline-button" type="button">● 语音回答</button>
+                <button id="mock-submit-button" class="primary-button compact" type="button">提交回答 →</button>
+              </div>
+              <p id="mock-feedback" class="mock-feedback" role="status"></p>
+            </div>
+          </div>
+
+          <div id="mock-result" class="mock-result" hidden>
+            <span class="mock-mark success" aria-hidden="true">✓</span>
+            <p class="eyebrow">Practice Complete</p>
+            <h2>模拟口试完成</h2>
+            <p id="mock-result-copy"></p>
+            <div class="mock-metrics">
+              <div><strong id="mock-completion-score">0</strong><small>回答完成度</small></div>
+              <div><strong id="mock-vocabulary-score">0</strong><small>词汇丰富度</small></div>
+              <div><strong id="mock-coherence-score">0</strong><small>连贯表达</small></div>
+            </div>
+            <div id="mock-tips" class="mock-tips"></div>
+            <button id="mock-restart-button" class="primary-button" type="button">再练一组 →</button>
+            <small>以上为练习指标，不代表官方 IELTS Band Score。</small>
+          </div>
         </section>
       </section>
 
@@ -268,7 +346,70 @@
       </section>
     </div>
 
+    <div id="login-modal" class="modal-backdrop" hidden>
+      <section class="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-title">
+        <span class="modal-kicker">LOCAL LEARNING PROFILE</span>
+        <div class="login-icon" aria-hidden="true">W</div>
+        <h2 id="login-title">建立你的学习档案</h2>
+        <p>用于在这台设备保存级别、金币和奖励。无需密码，不会上传姓名或儿童信息。</p>
+        <form id="login-form" novalidate>
+          <label for="login-name">学习昵称</label>
+          <input id="login-name" type="text" maxlength="16" autocomplete="nickname" placeholder="例如：Vivi" />
+          <label for="login-course">主要学习目标</label>
+          <select id="login-course">
+            <option value="ielts">IELTS 6.5</option>
+            <option value="primary">湘少版小学英语</option>
+          </select>
+          <label id="login-grade-label" for="login-grade" hidden>所在年级</label>
+          <select id="login-grade" hidden>
+            <option value="3">三年级</option>
+            <option value="4">四年级</option>
+            <option value="5">五年级</option>
+            <option value="6">六年级</option>
+          </select>
+          <p id="login-feedback" class="placement-feedback" role="status"></p>
+          <button class="primary-button" type="submit">进入 Word Pop →</button>
+        </form>
+        <button id="guest-button" class="modal-text-button" type="button">先以游客身份体验</button>
+      </section>
+    </div>
+
+    <div id="account-modal" class="modal-backdrop" hidden>
+      <section class="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-title">
+        <button id="account-close-button" class="modal-close" type="button" aria-label="关闭学习档案">×</button>
+        <span id="account-avatar" class="account-avatar" aria-hidden="true">V</span>
+        <h2 id="account-title">学习档案</h2>
+        <p id="account-summary"></p>
+        <div class="account-grid">
+          <div><strong id="account-level">1</strong><small>当前等级</small></div>
+          <div><strong id="account-xp">0</strong><small>累计 XP</small></div>
+          <div><strong id="account-coins">0</strong><small>金币</small></div>
+        </div>
+        <button id="switch-user-button" class="outline-button" type="button">切换学习档案</button>
+        <small>档案仅保存在当前浏览器，清除浏览数据后无法恢复。</small>
+      </section>
+    </div>
+
+    <div id="rewards-modal" class="modal-backdrop" hidden>
+      <section class="rewards-modal" role="dialog" aria-modal="true" aria-labelledby="rewards-title">
+        <button id="rewards-close-button" class="modal-close" type="button" aria-label="关闭奖励中心">×</button>
+        <span class="modal-kicker">REWARD CENTER</span>
+        <h2 id="rewards-title">奖励与升级</h2>
+        <div class="reward-level-card">
+          <span>LV.<strong id="reward-level">1</strong></span>
+          <div><strong id="reward-rank">新手学习者</strong><small id="reward-next">距离下一级还需 100 XP</small></div>
+        </div>
+        <button id="daily-reward-button" class="daily-reward-button" type="button">
+          <span aria-hidden="true">☀</span><span><strong>今日学习奖励</strong><small id="daily-reward-copy">领取 20 金币 + 10 XP</small></span>
+        </button>
+        <h3>成就徽章</h3>
+        <div id="badge-grid" class="badge-grid"></div>
+        <p class="reward-rule">答对填词 +10 XP，完成口语 +15 XP，完成模拟口试 +50 XP。每升一级都会获得额外金币。</p>
+      </section>
+    </div>
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="content.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

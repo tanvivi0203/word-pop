@@ -1,5 +1,11 @@
 "use strict";
 
+const {
+  xiangShaoQuestions,
+  mockScenarios,
+  primaryStageMeta
+} = window.WORD_POP_CONTENT;
+
 const questions = [
   { before: "I drink a glass of", answer: "water", after: "every morning.", hint: "一种没有颜色、每天都需要喝的液体。", translation: "我每天早上喝一杯水。", level: "easy" },
   { before: "The sun is very", answer: "bright", after: "today.", hint: "形容光线很强、很明亮。", translation: "今天阳光很明亮。", level: "easy" },
@@ -117,17 +123,33 @@ const speechRecognitionAvailable = Boolean(SpeechRecognition) && window.isSecure
 const elements = {
   difficulty: document.querySelector("#difficulty"),
   installButton: document.querySelector("#install-button"),
+  userButton: document.querySelector("#user-button"),
+  userAvatar: document.querySelector("#user-avatar"),
+  userName: document.querySelector("#user-name"),
+  brandSubtitle: document.querySelector("#brand-subtitle"),
+  courseButtons: [...document.querySelectorAll(".course-button")],
   modeButtons: [...document.querySelectorAll(".mode-button")],
+  mockModeButton: document.querySelector("#mock-mode-button"),
   profileLevel: document.querySelector("#profile-level"),
   profileDistance: document.querySelector("#profile-distance"),
   routeProgressFill: document.querySelector("#route-progress-fill"),
+  routeGoal: document.querySelector("#route-goal"),
+  routeGoalLabel: document.querySelector("#route-goal-label"),
+  routeLabel: document.querySelector("#route-label"),
   placementOpenButton: document.querySelector("#placement-open-button"),
+  rewardsButton: document.querySelector("#rewards-button"),
+  learnerLevel: document.querySelector("#learner-level"),
+  xpTitle: document.querySelector("#xp-title"),
+  xpCount: document.querySelector("#xp-count"),
+  xpFill: document.querySelector("#xp-fill"),
+  coinValue: document.querySelector("#coin-value"),
   score: document.querySelector("#score"),
   streak: document.querySelector("#streak"),
   best: document.querySelector("#best"),
   completed: document.querySelector("#completed"),
   number: document.querySelector("#question-number"),
   badge: document.querySelector("#difficulty-badge"),
+  promptWrap: document.querySelector("#prompt-wrap"),
   eyebrow: document.querySelector("#eyebrow"),
   sentence: document.querySelector("#sentence"),
   guide: document.querySelector("#word-guide"),
@@ -154,6 +176,27 @@ const elements = {
   modelButton: document.querySelector("#model-button"),
   speechNextButton: document.querySelector("#speech-next-button"),
   browserNote: document.querySelector("#browser-note"),
+  mockPractice: document.querySelector("#mock-practice"),
+  mockSetup: document.querySelector("#mock-setup"),
+  mockSession: document.querySelector("#mock-session"),
+  mockResult: document.querySelector("#mock-result"),
+  mockScenarioSelect: document.querySelector("#mock-scenario-select"),
+  mockStartButton: document.querySelector("#mock-start-button"),
+  mockPartBadge: document.querySelector("#mock-part-badge"),
+  mockQuestionCount: document.querySelector("#mock-question-count"),
+  mockProgressFill: document.querySelector("#mock-progress-fill"),
+  mockChat: document.querySelector("#mock-chat"),
+  mockResponseInput: document.querySelector("#mock-response-input"),
+  mockListenButton: document.querySelector("#mock-listen-button"),
+  mockMicButton: document.querySelector("#mock-mic-button"),
+  mockSubmitButton: document.querySelector("#mock-submit-button"),
+  mockFeedback: document.querySelector("#mock-feedback"),
+  mockCompletionScore: document.querySelector("#mock-completion-score"),
+  mockVocabularyScore: document.querySelector("#mock-vocabulary-score"),
+  mockCoherenceScore: document.querySelector("#mock-coherence-score"),
+  mockResultCopy: document.querySelector("#mock-result-copy"),
+  mockTips: document.querySelector("#mock-tips"),
+  mockRestartButton: document.querySelector("#mock-restart-button"),
   keyboardTip: document.querySelector("#keyboard-tip"),
   networkStatus: document.querySelector("#network-status"),
   resetButton: document.querySelector("#reset-button"),
@@ -176,12 +219,51 @@ const elements = {
   placementResultTitle: document.querySelector("#placement-result-title"),
   placementResultDescription: document.querySelector("#placement-result-description"),
   placementCorrect: document.querySelector("#placement-correct"),
-  placementUseButton: document.querySelector("#placement-use-button")
+  placementUseButton: document.querySelector("#placement-use-button"),
+  loginModal: document.querySelector("#login-modal"),
+  loginForm: document.querySelector("#login-form"),
+  loginName: document.querySelector("#login-name"),
+  loginCourse: document.querySelector("#login-course"),
+  loginGrade: document.querySelector("#login-grade"),
+  loginGradeLabel: document.querySelector("#login-grade-label"),
+  loginFeedback: document.querySelector("#login-feedback"),
+  guestButton: document.querySelector("#guest-button"),
+  accountModal: document.querySelector("#account-modal"),
+  accountCloseButton: document.querySelector("#account-close-button"),
+  accountAvatar: document.querySelector("#account-avatar"),
+  accountSummary: document.querySelector("#account-summary"),
+  accountLevel: document.querySelector("#account-level"),
+  accountXp: document.querySelector("#account-xp"),
+  accountCoins: document.querySelector("#account-coins"),
+  switchUserButton: document.querySelector("#switch-user-button"),
+  rewardsModal: document.querySelector("#rewards-modal"),
+  rewardsCloseButton: document.querySelector("#rewards-close-button"),
+  rewardLevel: document.querySelector("#reward-level"),
+  rewardRank: document.querySelector("#reward-rank"),
+  rewardNext: document.querySelector("#reward-next"),
+  dailyRewardButton: document.querySelector("#daily-reward-button"),
+  dailyRewardCopy: document.querySelector("#daily-reward-copy"),
+  badgeGrid: document.querySelector("#badge-grid")
 };
 
-function loadProfile() {
+function loadCurrentUser() {
   try {
-    const saved = JSON.parse(localStorage.getItem("wordPopProfile") || "null");
+    const saved = JSON.parse(localStorage.getItem("wordPopCurrentUser") || "null");
+    return saved && saved.id && saved.name ? saved : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function userStorageKey(prefix, user) {
+  return `${prefix}:${user?.id || "guest"}`;
+}
+
+function loadProfile(user) {
+  try {
+    const userValue = localStorage.getItem(userStorageKey("wordPopProfile", user));
+    const legacyValue = localStorage.getItem("wordPopProfile");
+    const saved = JSON.parse(userValue || legacyValue || "null");
     return saved && Number.isInteger(saved.stage) && saved.stage >= 1 && saved.stage <= 5
       ? saved
       : null;
@@ -190,9 +272,55 @@ function loadProfile() {
   }
 }
 
+function defaultProgress() {
+  return {
+    xp: 0,
+    coins: 0,
+    correct: 0,
+    speaking: 0,
+    mockCompleted: 0,
+    bestStreak: 0,
+    dailyClaimed: null
+  };
+}
+
+function loadProgress(user) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(userStorageKey("wordPopProgress", user)) || "null");
+    return saved ? { ...defaultProgress(), ...saved } : defaultProgress();
+  } catch (error) {
+    return defaultProgress();
+  }
+}
+
+const initialUser = loadCurrentUser();
+const rankTitles = ["新手学习者", "坚持练习者", "词汇探索者", "表达进阶者", "口语挑战者", "英语达人"];
+const achievementDefinitions = [
+  { id: "first", icon: "★", name: "第一步", detail: "完成 1 题", check: (progress) => progress.correct >= 1 },
+  { id: "ten", icon: "10", name: "小试牛刀", detail: "答对 10 题", check: (progress) => progress.correct >= 10 },
+  { id: "speaker", icon: "●", name: "敢于开口", detail: "完成 5 次口语", check: (progress) => progress.speaking >= 5 },
+  { id: "mock", icon: "✦", name: "模拟考生", detail: "完成模拟口试", check: (progress) => progress.mockCompleted >= 1 },
+  { id: "streak", icon: "⚡", name: "连续高手", detail: "达到 7 连胜", check: (progress) => progress.bestStreak >= 7 },
+  { id: "level5", icon: "⑤", name: "进阶达人", detail: "升到 5 级", check: (progress) => levelFromXp(progress.xp) >= 5 }
+];
+
+function xpFloorForLevel(level) {
+  return 50 * (level - 1) * level;
+}
+
+function levelFromXp(xp) {
+  let level = 1;
+  while (level < 20 && xp >= xpFloorForLevel(level + 1)) level += 1;
+  return level;
+}
+
 let state = {
   mode: "fill",
-  profile: loadProfile(),
+  user: initialUser,
+  course: initialUser?.course || "ielts",
+  primaryGrade: Number.parseInt(initialUser?.grade || "3", 10),
+  profile: loadProfile(initialUser),
+  progress: loadProgress(initialUser),
   score: 0,
   streak: 0,
   best: Number.parseInt(localStorage.getItem("wordPopBest") || "0", 10),
@@ -208,7 +336,12 @@ let state = {
   recognition: null,
   placementIndex: 0,
   placementAnswers: [],
-  placementResultStage: 3
+  placementResultStage: 3,
+  mockScenario: null,
+  mockIndex: 0,
+  mockResponses: [],
+  mockRecognition: null,
+  mockScored: false
 };
 
 function shuffle(items) {
@@ -222,11 +355,15 @@ function shuffle(items) {
 
 function activeStage() {
   const selected = elements.difficulty.value;
+  if (state.course === "primary") return Number.parseInt(selected, 10) || state.primaryGrade;
   return selected === "auto" ? (state.profile?.stage || 3) : Number.parseInt(selected, 10);
 }
 
 function filteredQuestions() {
   const stage = activeStage();
+  if (state.course === "primary") {
+    return xiangShaoQuestions.filter((question) => question.grade === stage);
+  }
   return questionBank.filter((question) => question.stage === stage);
 }
 
@@ -275,9 +412,112 @@ function updateBest() {
     state.best = state.streak;
     localStorage.setItem("wordPopBest", String(state.best));
   }
+  if (state.streak > state.progress.bestStreak) {
+    state.progress.bestStreak = state.streak;
+    saveProgress();
+    updateRewardsUI();
+  }
+}
+
+function saveCurrentUser() {
+  if (state.user) localStorage.setItem("wordPopCurrentUser", JSON.stringify(state.user));
+}
+
+function saveProgress() {
+  localStorage.setItem(userStorageKey("wordPopProgress", state.user), JSON.stringify(state.progress));
+}
+
+function rankForLevel(level) {
+  return rankTitles[Math.min(rankTitles.length - 1, Math.floor((level - 1) / 2))];
+}
+
+function updateUserUI() {
+  const name = state.user?.name || "登录";
+  const initial = name.trim().charAt(0).toUpperCase() || "?";
+  elements.userName.textContent = name;
+  elements.userAvatar.textContent = initial;
+  elements.accountAvatar.textContent = initial;
+  elements.accountSummary.textContent = state.user?.guest
+    ? "游客档案 · 数据仅保存在当前浏览器"
+    : `${name} · ${state.course === "ielts" ? "IELTS 6.5 路线" : `湘少版${state.primaryGrade}年级`}`;
+}
+
+function renderAchievementBadges() {
+  const cards = achievementDefinitions.map((definition) => {
+    const unlocked = definition.check(state.progress);
+    const card = document.createElement("div");
+    card.className = `achievement${unlocked ? " unlocked" : ""}`;
+    const icon = document.createElement("span");
+    icon.textContent = definition.icon;
+    const name = document.createElement("strong");
+    name.textContent = definition.name;
+    const detail = document.createElement("small");
+    detail.textContent = unlocked ? "已解锁" : definition.detail;
+    card.replaceChildren(icon, name, detail);
+    return card;
+  });
+  elements.badgeGrid.replaceChildren(...cards);
+}
+
+function updateRewardsUI() {
+  const level = levelFromXp(state.progress.xp);
+  const currentFloor = xpFloorForLevel(level);
+  const nextFloor = xpFloorForLevel(level + 1);
+  const levelXp = state.progress.xp - currentFloor;
+  const needed = nextFloor - currentFloor;
+  const percentage = Math.min(100, (levelXp / needed) * 100);
+  const rank = rankForLevel(level);
+  elements.learnerLevel.textContent = level;
+  elements.xpTitle.textContent = rank;
+  elements.xpCount.textContent = `${levelXp} / ${needed} XP`;
+  elements.xpFill.style.width = `${percentage}%`;
+  elements.coinValue.textContent = state.progress.coins;
+  elements.accountLevel.textContent = level;
+  elements.accountXp.textContent = state.progress.xp;
+  elements.accountCoins.textContent = state.progress.coins;
+  elements.rewardLevel.textContent = level;
+  elements.rewardRank.textContent = rank;
+  elements.rewardNext.textContent = `距离下一级还需 ${Math.max(0, nextFloor - state.progress.xp)} XP`;
+  const today = new Date().toISOString().slice(0, 10);
+  const claimed = state.progress.dailyClaimed === today;
+  elements.dailyRewardButton.disabled = claimed;
+  elements.dailyRewardCopy.textContent = claimed ? "今天已领取，明天再来" : "领取 20 金币 + 10 XP";
+  renderAchievementBadges();
+}
+
+function awardProgress(xp, coins, activity) {
+  const previousLevel = levelFromXp(state.progress.xp);
+  state.progress.xp += xp;
+  state.progress.coins += coins;
+  if (activity === "correct") state.progress.correct += 1;
+  if (activity === "speaking") state.progress.speaking += 1;
+  if (activity === "mock") state.progress.mockCompleted += 1;
+  const newLevel = levelFromXp(state.progress.xp);
+  if (newLevel > previousLevel) {
+    const bonus = 30 * (newLevel - previousLevel);
+    state.progress.coins += bonus;
+    showToast(`升级到 Lv.${newLevel}！奖励 ${bonus} 金币`);
+  }
+  saveProgress();
+  updateRewardsUI();
 }
 
 function updateProfileUI() {
+  if (state.course === "primary") {
+    const grade = state.primaryGrade;
+    elements.routeGoal.textContent = `G${grade}`;
+    elements.routeGoalLabel.textContent = "GRADE";
+    elements.routeLabel.textContent = "湘少版同步拓展";
+    elements.profileLevel.textContent = `${primaryStageMeta[grade].name} · 原创练习`;
+    elements.profileDistance.textContent = primaryStageMeta[grade].subtitle;
+    elements.routeProgressFill.style.width = `${(grade - 2) * 25}%`;
+    elements.placementOpenButton.textContent = "切换年级";
+    return;
+  }
+
+  elements.routeGoal.textContent = "6.5";
+  elements.routeGoalLabel.textContent = "GOAL";
+  elements.routeLabel.textContent = "IELTS 学习路线";
   if (!state.profile) {
     elements.profileLevel.textContent = "等待能力测试";
     elements.profileDistance.textContent = "完成测试后匹配起点";
@@ -303,7 +543,7 @@ function saveProfile(stage, source, correct = null) {
     correct,
     updatedAt: new Date().toISOString()
   };
-  localStorage.setItem("wordPopProfile", JSON.stringify(state.profile));
+  localStorage.setItem(userStorageKey("wordPopProfile", state.user), JSON.stringify(state.profile));
   updateProfileUI();
 }
 
@@ -314,6 +554,11 @@ function showPlacementView(view) {
 }
 
 function openPlacement() {
+  if (state.course === "primary") {
+    elements.difficulty.focus();
+    showToast("请在右上角选择三至六年级");
+    return;
+  }
   showPlacementView("intro");
   elements.placementCloseButton.hidden = !state.profile;
   elements.placementModal.hidden = false;
@@ -390,11 +635,13 @@ function skipPlacement() {
 }
 
 function setupFillQuestion() {
+  elements.promptWrap.hidden = false;
   elements.eyebrow.textContent = "Fill in the missing word";
   elements.guide.textContent = `请在下方输入缺失的 ${state.current.answer.length} 个字母单词`;
   elements.form.hidden = false;
   elements.fillActions.hidden = false;
   elements.speakingPractice.hidden = true;
+  elements.mockPractice.hidden = true;
   elements.hintBox.hidden = true;
   elements.keyboardTip.innerHTML = "按 <kbd>Enter</kbd> 检查答案，再按一次进入下一题";
   elements.input.value = "";
@@ -411,6 +658,7 @@ function setupFillQuestion() {
 }
 
 function setupSpeakingQuestion() {
+  elements.promptWrap.hidden = false;
   elements.eyebrow.textContent = "Listen · Speak · Improve";
   elements.sentence.textContent = fullSentence(state.current);
   elements.guide.textContent = state.current.translation;
@@ -418,6 +666,7 @@ function setupSpeakingQuestion() {
   elements.fillActions.hidden = true;
   elements.hintBox.hidden = true;
   elements.speakingPractice.hidden = false;
+  elements.mockPractice.hidden = true;
   elements.keyboardTip.textContent = "先听示范，再用自然语速朗读完整句子";
   elements.speechScore.className = "speech-score";
   elements.speechScore.querySelector("strong").textContent = "--";
@@ -438,6 +687,56 @@ function setupSpeakingQuestion() {
   }
 }
 
+function configureLevelOptions() {
+  const options = state.course === "ielts"
+    ? [
+      ["auto", "适合我的级别"], ["1", "L1 · 基础起步"], ["2", "L2 · 雅思入门"],
+      ["3", "L3 · 目标 5.5"], ["4", "L4 · 目标 6.5"], ["5", "L5 · 冲刺 7+"]
+    ]
+    : [["3", "三年级"], ["4", "四年级"], ["5", "五年级"], ["6", "六年级"]];
+  const optionNodes = options.map(([value, label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    return option;
+  });
+  elements.difficulty.replaceChildren(...optionNodes);
+  elements.difficulty.value = state.course === "ielts" ? "auto" : String(state.primaryGrade);
+}
+
+function setCourse(course, options = {}) {
+  const { persist = true, announce = true } = options;
+  state.course = course;
+  if (course === "primary" && state.mode === "mock") state.mode = "fill";
+  elements.courseButtons.forEach((button) => {
+    const active = button.dataset.course === course;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  elements.mockModeButton.hidden = course !== "ielts";
+  elements.modeButtons.forEach((button) => {
+    const active = button.dataset.mode === state.mode;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  elements.brandSubtitle.textContent = course === "ielts"
+    ? "你的 IELTS 6.5 练习路线"
+    : "湘少版小学英语同步拓展";
+  configureLevelOptions();
+  if (state.user && persist) {
+    state.user.course = course;
+    state.user.grade = state.primaryGrade;
+    saveCurrentUser();
+  }
+  state.queue = [];
+  state.questionNumber = 0;
+  updateProfileUI();
+  updateUserUI();
+  if (announce) showToast(course === "ielts" ? "已进入 IELTS 学习路线" : "已进入湘少版小学同步练习");
+  if (state.mode === "mock") setupMockPractice();
+  else nextQuestion();
+}
+
 function nextQuestion() {
   stopListening();
   if (state.queue.length === 0) refillQueue();
@@ -448,11 +747,18 @@ function nextQuestion() {
   state.missedCurrent = false;
   state.speechScored = false;
 
-  const stage = state.current.stage;
-  const badgeClass = stage <= 2 ? "easy" : stage === 3 ? "medium" : "hard";
-  elements.number.textContent = `第 ${state.questionNumber} 题 · ${state.current.topic}`;
-  elements.badge.textContent = stageMeta[stage].badge;
-  elements.badge.className = `badge ${badgeClass}`;
+  if (state.course === "primary") {
+    const grade = state.current.grade;
+    elements.number.textContent = `第 ${state.questionNumber} 题 · ${state.current.unit}`;
+    elements.badge.textContent = `G${grade} · ${state.current.term}`;
+    elements.badge.className = `badge ${grade <= 4 ? "easy" : "medium"}`;
+  } else {
+    const stage = state.current.stage;
+    const badgeClass = stage <= 2 ? "easy" : stage === 3 ? "medium" : "hard";
+    elements.number.textContent = `第 ${state.questionNumber} 题 · ${state.current.topic}`;
+    elements.badge.textContent = stageMeta[stage].badge;
+    elements.badge.className = `badge ${badgeClass}`;
+  }
   if (state.mode === "fill") setupFillQuestion();
   else setupSpeakingQuestion();
   updateStats();
@@ -469,8 +775,10 @@ function setMode(mode) {
     button.classList.toggle("active", active);
     button.setAttribute("aria-pressed", String(active));
   });
-  showToast(mode === "fill" ? "已切换到填词练习" : "已切换到口语练习");
-  nextQuestion();
+  const labels = { fill: "已切换到填词练习", speak: "已切换到口语练习", mock: "已进入 IELTS 模拟口试" };
+  showToast(labels[mode]);
+  if (mode === "mock") setupMockPractice();
+  else nextQuestion();
 }
 
 function normalizeAnswer(value) {
@@ -493,6 +801,7 @@ function resolveCorrect() {
   const earned = Math.max(5, 10 + Math.min(state.streak - 1, 5) * 2 - (state.usedHint ? 3 : 0));
   state.score += earned;
   updateBest();
+  awardProgress(10, 3, "correct");
 
   elements.input.disabled = true;
   elements.inputShell.classList.remove("error");
@@ -672,6 +981,7 @@ function evaluateSpeech(transcript) {
       state.speechScored = true;
       state.resolved = true;
       updateBest();
+      awardProgress(15, 5, "speaking");
       updateStats();
       showToast(`口语练习完成，+${earned} 分`);
     }
@@ -775,6 +1085,265 @@ function startListening() {
   }
 }
 
+function initializeMockScenarios() {
+  const options = mockScenarios.map((scenario) => {
+    const option = document.createElement("option");
+    option.value = scenario.id;
+    option.textContent = `${scenario.title} · ${scenario.titleZh}`;
+    return option;
+  });
+  elements.mockScenarioSelect.replaceChildren(...options);
+  elements.mockMicButton.disabled = !speechRecognitionAvailable;
+}
+
+function setupMockPractice() {
+  stopListening();
+  elements.promptWrap.hidden = true;
+  elements.form.hidden = true;
+  elements.fillActions.hidden = true;
+  elements.hintBox.hidden = true;
+  elements.speakingPractice.hidden = true;
+  elements.mockPractice.hidden = false;
+  elements.number.textContent = "IELTS Speaking · 模拟口试";
+  elements.badge.textContent = "PART 1–3";
+  elements.badge.className = "badge hard";
+  elements.keyboardTip.textContent = "回答越完整，练习反馈越有参考价值";
+  elements.mockSetup.hidden = false;
+  elements.mockSession.hidden = true;
+  elements.mockResult.hidden = true;
+}
+
+function addMockBubble(role, text) {
+  const bubble = document.createElement("div");
+  bubble.className = `chat-bubble ${role}`;
+  const label = document.createElement("span");
+  label.textContent = role === "examiner" ? "Examiner" : "You";
+  const content = document.createElement("div");
+  content.textContent = text;
+  bubble.replaceChildren(label, content);
+  elements.mockChat.appendChild(bubble);
+  elements.mockChat.scrollTop = elements.mockChat.scrollHeight;
+}
+
+function currentMockPrompt() {
+  return state.mockScenario?.prompts[state.mockIndex] || null;
+}
+
+function speakMockQuestion() {
+  const prompt = currentMockPrompt();
+  if (!prompt || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(prompt.question);
+  utterance.lang = "en-GB";
+  utterance.rate = 0.88;
+  window.speechSynthesis.speak(utterance);
+}
+
+function renderMockQuestion() {
+  const prompt = currentMockPrompt();
+  if (!prompt) return;
+  elements.mockPartBadge.textContent = `PART ${prompt.part}`;
+  elements.mockQuestionCount.textContent = `${state.mockIndex + 1} / ${state.mockScenario.prompts.length}`;
+  elements.mockProgressFill.style.width = `${((state.mockIndex + 1) / state.mockScenario.prompts.length) * 100}%`;
+  addMockBubble("examiner", prompt.question);
+  elements.mockResponseInput.value = "";
+  elements.mockFeedback.textContent = prompt.cueCard
+    ? "Part 2 建议尽量完整展开；本练习不设强制计时。"
+    : `建议至少回答 ${prompt.minWords} 个单词。`;
+  elements.mockResponseInput.focus();
+  speakMockQuestion();
+}
+
+function startMockExam() {
+  state.mockScenario = mockScenarios.find((scenario) => scenario.id === elements.mockScenarioSelect.value)
+    || mockScenarios[0];
+  state.mockIndex = 0;
+  state.mockResponses = [];
+  state.mockScored = false;
+  elements.mockSetup.hidden = true;
+  elements.mockSession.hidden = false;
+  elements.mockResult.hidden = true;
+  elements.mockChat.replaceChildren();
+  renderMockQuestion();
+}
+
+function mockWordList(text) {
+  return normalizeSpeech(text).split(" ").filter(Boolean);
+}
+
+function finishMockExam() {
+  const responses = state.mockResponses;
+  const totalWords = responses.reduce((sum, response) => sum + response.words.length, 0);
+  const completion = Math.round(
+    responses.reduce((sum, response) => sum + Math.min(1, response.words.length / response.minWords), 0)
+      / Math.max(1, responses.length) * 100
+  );
+  const allWords = responses.flatMap((response) => response.words);
+  const uniqueWords = new Set(allWords);
+  const diversity = allWords.length ? uniqueWords.size / allWords.length : 0;
+  const vocabulary = Math.min(100, Math.round(35 + diversity * 95 + Math.min(15, totalWords / 18)));
+  const connectorPattern = /\b(because|however|although|also|therefore|while|for example|for instance|on the other hand|so)\b/gi;
+  const connectorCount = responses.reduce((sum, response) => sum + (response.text.match(connectorPattern) || []).length, 0);
+  const developedAnswers = responses.filter((response) => response.words.length >= response.minWords * 0.7).length;
+  const coherence = Math.min(100, Math.round(40 + connectorCount * 6 + developedAnswers * 5));
+  const tips = [];
+  if (completion < 70) tips.push("尝试加入原因、例子和个人感受，把答案展开得更完整。");
+  if (vocabulary < 70) tips.push("减少重复词，准备教育、科技、环境等话题的同义表达。");
+  if (coherence < 70) tips.push("使用 because、however、for example 等连接词组织观点。");
+  if (tips.length === 0) tips.push("回答结构已经比较完整，下一步可以关注语法准确性和自然停顿。");
+
+  elements.mockCompletionScore.textContent = completion;
+  elements.mockVocabularyScore.textContent = vocabulary;
+  elements.mockCoherenceScore.textContent = coherence;
+  elements.mockResultCopy.textContent = `你完成了 ${responses.length} 个问题，共表达 ${totalWords} 个单词。`;
+  elements.mockTips.textContent = tips.join(" ");
+  elements.mockSession.hidden = true;
+  elements.mockResult.hidden = false;
+  if (!state.mockScored) {
+    state.mockScored = true;
+    state.completed += 1;
+    state.score += 50;
+    awardProgress(50, 20, "mock");
+    updateStats();
+  }
+}
+
+function submitMockResponse() {
+  const text = elements.mockResponseInput.value.trim();
+  const words = mockWordList(text);
+  if (words.length < 3) {
+    elements.mockFeedback.textContent = "请至少用一个完整英语句子回答。";
+    elements.mockResponseInput.focus();
+    return;
+  }
+  const prompt = currentMockPrompt();
+  state.mockResponses.push({ text, words, minWords: prompt.minWords, part: prompt.part });
+  addMockBubble("candidate", text);
+  state.mockIndex += 1;
+  if (state.mockIndex >= state.mockScenario.prompts.length) finishMockExam();
+  else renderMockQuestion();
+}
+
+function startMockListening() {
+  if (!speechRecognitionAvailable) {
+    elements.mockFeedback.textContent = window.isSecureContext
+      ? "当前浏览器不支持语音识别，可以改用键盘回答。"
+      : "语音回答需要 HTTPS 安全连接。";
+    return;
+  }
+  if (state.mockRecognition) {
+    state.mockRecognition.stop();
+    return;
+  }
+  const recognition = new SpeechRecognition();
+  state.mockRecognition = recognition;
+  recognition.lang = "en-GB";
+  recognition.interimResults = true;
+  recognition.continuous = false;
+  let finalText = "";
+  recognition.onstart = () => {
+    elements.mockMicButton.textContent = "■ 停止录音";
+    elements.mockFeedback.textContent = "正在听，请自然回答问题…";
+  };
+  recognition.onresult = (event) => {
+    let interimText = "";
+    for (let index = event.resultIndex; index < event.results.length; index += 1) {
+      const text = event.results[index][0].transcript;
+      if (event.results[index].isFinal) finalText += text;
+      else interimText += text;
+    }
+    elements.mockResponseInput.value = (finalText || interimText).trim();
+  };
+  recognition.onerror = (event) => {
+    elements.mockFeedback.textContent = event.error === "not-allowed"
+      ? "麦克风权限未开启，请允许访问或改用键盘回答。"
+      : "没有识别成功，请再试一次或改用键盘回答。";
+  };
+  recognition.onend = () => {
+    state.mockRecognition = null;
+    elements.mockMicButton.textContent = "● 语音回答";
+    if (elements.mockResponseInput.value.trim()) elements.mockFeedback.textContent = "已转写，可以修改后提交。";
+  };
+  recognition.start();
+}
+
+function localUserId(name) {
+  let hash = 0;
+  for (const character of name.trim().toLowerCase()) {
+    hash = ((hash << 5) - hash + character.codePointAt(0)) | 0;
+  }
+  return `learner-${Math.abs(hash)}`;
+}
+
+function openLogin() {
+  elements.loginModal.hidden = false;
+  document.body.classList.add("modal-open");
+  elements.loginFeedback.textContent = "";
+  elements.loginCourse.value = state.course;
+  elements.loginGrade.value = String(state.primaryGrade);
+  const primary = elements.loginCourse.value === "primary";
+  elements.loginGrade.hidden = !primary;
+  elements.loginGradeLabel.hidden = !primary;
+  requestAnimationFrame(() => elements.loginName.focus());
+}
+
+function completeLogin(user) {
+  state.user = user;
+  state.course = user.course || "ielts";
+  state.primaryGrade = Number.parseInt(user.grade || "3", 10);
+  state.profile = loadProfile(user);
+  state.progress = loadProgress(user);
+  saveCurrentUser();
+  elements.loginModal.hidden = true;
+  document.body.classList.remove("modal-open");
+  updateUserUI();
+  updateRewardsUI();
+  setCourse(state.course, { persist: false, announce: false });
+  if (state.course === "ielts" && !state.profile) requestAnimationFrame(openPlacement);
+}
+
+function openAccount() {
+  if (!state.user) {
+    openLogin();
+    return;
+  }
+  updateUserUI();
+  updateRewardsUI();
+  elements.accountModal.hidden = false;
+  document.body.classList.add("modal-open");
+}
+
+function closeAccount() {
+  elements.accountModal.hidden = true;
+  document.body.classList.remove("modal-open");
+}
+
+function switchUser() {
+  localStorage.removeItem("wordPopCurrentUser");
+  state.user = null;
+  elements.accountModal.hidden = true;
+  openLogin();
+}
+
+function openRewards() {
+  updateRewardsUI();
+  elements.rewardsModal.hidden = false;
+  document.body.classList.add("modal-open");
+}
+
+function closeRewards() {
+  elements.rewardsModal.hidden = true;
+  document.body.classList.remove("modal-open");
+}
+
+function claimDailyReward() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (state.progress.dailyClaimed === today) return;
+  state.progress.dailyClaimed = today;
+  awardProgress(10, 20, "daily");
+  showToast("今日奖励：+10 XP，+20 金币");
+}
+
 let toastTimer;
 function showToast(message) {
   clearTimeout(toastTimer);
@@ -790,7 +1359,8 @@ function resetProgress() {
   state.questionNumber = 0;
   state.queue = [];
   showToast("本次进度已重置");
-  nextQuestion();
+  if (state.mode === "mock") setupMockPractice();
+  else nextQuestion();
 }
 
 elements.form.addEventListener("submit", (event) => {
@@ -847,6 +1417,59 @@ elements.placementModal.addEventListener("click", (event) => {
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !elements.placementModal.hidden && state.profile) closePlacement();
+  if (event.key === "Escape" && !elements.accountModal.hidden) closeAccount();
+  if (event.key === "Escape" && !elements.rewardsModal.hidden) closeRewards();
+});
+
+elements.loginCourse.addEventListener("change", () => {
+  const primary = elements.loginCourse.value === "primary";
+  elements.loginGrade.hidden = !primary;
+  elements.loginGradeLabel.hidden = !primary;
+});
+
+elements.loginForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const name = elements.loginName.value.trim();
+  if (!name) {
+    elements.loginFeedback.textContent = "请输入一个学习昵称。";
+    elements.loginName.focus();
+    return;
+  }
+  completeLogin({
+    id: localUserId(name),
+    name,
+    guest: false,
+    course: elements.loginCourse.value,
+    grade: Number.parseInt(elements.loginGrade.value, 10)
+  });
+});
+
+elements.guestButton.addEventListener("click", () => {
+  completeLogin({
+    id: "guest",
+    name: "游客",
+    guest: true,
+    course: elements.loginCourse.value,
+    grade: Number.parseInt(elements.loginGrade.value, 10)
+  });
+});
+
+elements.userButton.addEventListener("click", openAccount);
+elements.accountCloseButton.addEventListener("click", closeAccount);
+elements.switchUserButton.addEventListener("click", switchUser);
+elements.accountModal.addEventListener("click", (event) => {
+  if (event.target === elements.accountModal) closeAccount();
+});
+
+elements.rewardsButton.addEventListener("click", openRewards);
+elements.rewardsCloseButton.addEventListener("click", closeRewards);
+elements.dailyRewardButton.addEventListener("click", claimDailyReward);
+elements.rewardsModal.addEventListener("click", (event) => {
+  if (event.target === elements.rewardsModal) closeRewards();
+});
+
+elements.courseButtons.forEach((button) => {
+  button.addEventListener("click", () => setCourse(button.dataset.course));
 });
 
 elements.modeButtons.forEach((button) => {
@@ -858,12 +1481,30 @@ elements.skipButton.addEventListener("click", skipQuestion);
 elements.recordButton.addEventListener("click", startListening);
 elements.modelButton.addEventListener("click", speakSentence);
 elements.speechNextButton.addEventListener("click", nextQuestion);
+elements.mockStartButton.addEventListener("click", startMockExam);
+elements.mockListenButton.addEventListener("click", speakMockQuestion);
+elements.mockMicButton.addEventListener("click", startMockListening);
+elements.mockSubmitButton.addEventListener("click", submitMockResponse);
+elements.mockResponseInput.addEventListener("input", () => {
+  elements.mockFeedback.textContent = "";
+});
+elements.mockRestartButton.addEventListener("click", setupMockPractice);
 elements.resetButton.addEventListener("click", resetProgress);
 elements.difficulty.addEventListener("change", () => {
+  if (state.course === "primary") {
+    state.primaryGrade = Number.parseInt(elements.difficulty.value, 10);
+    if (state.user) {
+      state.user.grade = state.primaryGrade;
+      saveCurrentUser();
+    }
+    updateProfileUI();
+    updateUserUI();
+  }
   state.queue = [];
   state.questionNumber = 0;
   showToast(`已切换为${elements.difficulty.options[elements.difficulty.selectedIndex].text}`);
-  nextQuestion();
+  if (state.mode === "mock") setupMockPractice();
+  else nextQuestion();
 });
 
 let deferredInstallPrompt = null;
@@ -915,6 +1556,9 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   });
 }
 
-updateProfileUI();
-nextQuestion();
-if (!state.profile) requestAnimationFrame(openPlacement);
+initializeMockScenarios();
+updateUserUI();
+updateRewardsUI();
+setCourse(state.course, { persist: false, announce: false });
+if (!state.user) requestAnimationFrame(openLogin);
+else if (state.course === "ielts" && !state.profile) requestAnimationFrame(openPlacement);

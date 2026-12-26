@@ -1,7 +1,7 @@
 {
   "name": "Word Pop 英语练习",
   "short_name": "Word Pop",
-  "description": "面向 IELTS 6.5 目标的分级填词与口语练习。",
+  "description": "包含 IELTS 模拟口试、湘少版小学同步拓展和奖励升级的英语学习游戏。",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
