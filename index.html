@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#fbf8f1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Word Pop" />
+    <meta
+      name="description"
+      content="面向雅思 6.5 目标的英语填词与口语练习游戏，包含首次能力测试和五级学习路线。"
+    />
+    <title>Word Pop · 英语填词与口语练习</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-one" aria-hidden="true"></div>
+    <div class="ambient ambient-two" aria-hidden="true"></div>
+
+    <main class="game-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Word Pop 首页">
+          <span class="brand-mark">W</span>
+          <span>
+            <strong>Word Pop <em>v3</em></strong>
+            <small>你的 IELTS 6.5 练习路线</small>
+          </span>
+        </a>
+
+        <div class="header-actions">
+          <button id="install-button" class="install-button" type="button" hidden>
+            <span aria-hidden="true">＋</span> 安装到手机
+          </button>
+          <label class="level-picker">
+            <span>学习级别</span>
+            <select id="difficulty" aria-label="选择学习级别">
+              <option value="auto">适合我的级别</option>
+              <option value="1">L1 · 基础起步</option>
+              <option value="2">L2 · 雅思入门</option>
+              <option value="3">L3 · 目标 5.5</option>
+              <option value="4">L4 · 目标 6.5</option>
+              <option value="5">L5 · 冲刺 7+</option>
+            </select>
+          </label>
+        </div>
+      </header>
+
+      <nav class="mode-switch" aria-label="选择练习模式">
+        <button class="mode-button active" type="button" data-mode="fill" aria-pressed="true">
+          <span aria-hidden="true">✎</span>
+          <span><strong>填词练习</strong><small>补全句子中的单词</small></span>
+        </button>
+        <button class="mode-button" type="button" data-mode="speak" aria-pressed="false">
+          <span aria-hidden="true">◉</span>
+          <span><strong>口语练习</strong><small>跟读句子并获得反馈</small></span>
+        </button>
+      </nav>
+
+      <section class="profile-bar" aria-label="雅思学习路线">
+        <div class="goal-mark" aria-hidden="true"><strong>6.5</strong><small>GOAL</small></div>
+        <div class="profile-copy">
+          <span>IELTS 学习路线</span>
+          <div class="profile-title-row">
+            <strong id="profile-level">等待能力测试</strong>
+            <small id="profile-distance">完成测试后匹配起点</small>
+          </div>
+          <div class="route-progress" aria-label="目标路线进度">
+            <span id="route-progress-fill"></span>
+          </div>
+        </div>
+        <button id="placement-open-button" class="placement-open-button" type="button">
+          能力测试
+        </button>
+      </section>
+
+      <section class="stats" aria-label="游戏统计">
+        <article>
+          <span class="stat-icon coral">★</span>
+          <div><strong id="score">0</strong><small>得分</small></div>
+        </article>
+        <article>
+          <span class="stat-icon yellow">⚡</span>
+          <div><strong id="streak">0</strong><small>连续答对</small></div>
+        </article>
+        <article>
+          <span class="stat-icon mint">◆</span>
+          <div><strong id="best">0</strong><small>最佳连胜</small></div>
+        </article>
+        <article>
+          <span class="stat-icon blue">✓</span>
+          <div><strong id="completed">0</strong><small>已完成</small></div>
+        </article>
+      </section>
+
+      <section class="game-card" aria-live="polite">
+        <div class="question-meta">
+          <span id="question-number">第 1 题</span>
+          <span id="difficulty-badge" class="badge">初级</span>
+        </div>
+
+        <div class="prompt-wrap">
+          <p id="eyebrow" class="eyebrow">Fill in the missing word</p>
+          <h1 id="sentence" class="sentence"></h1>
+          <p id="word-guide" class="word-guide">请在下方输入缺失的单词</p>
+        </div>
+
+        <form id="answer-form" class="fill-practice" novalidate>
+          <label class="sr-only" for="answer-input">输入缺失的英文单词</label>
+          <div id="input-shell" class="input-shell">
+            <input
+              id="answer-input"
+              name="answer"
+              type="text"
+              inputmode="text"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="Type the word here…"
+            />
+            <span id="input-status" class="input-status" aria-hidden="true"></span>
+          </div>
+          <p id="feedback" class="feedback" role="status"></p>
+          <button id="submit-button" class="primary-button" type="submit">
+            检查答案 <span aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <div id="fill-actions" class="secondary-actions">
+          <button id="hint-button" type="button" class="text-button">
+            <span aria-hidden="true">💡</span> 查看提示
+          </button>
+          <button id="speak-button" type="button" class="text-button">
+            <span aria-hidden="true">🔊</span> 听完整句子
+          </button>
+          <button id="skip-button" type="button" class="text-button subtle">
+            跳过此题
+          </button>
+        </div>
+
+        <aside id="hint-box" class="hint-box" hidden>
+          <span>TIP</span>
+          <p id="hint-text"></p>
+        </aside>
+
+        <section id="speaking-practice" class="speaking-practice" hidden>
+          <div class="speech-stage">
+            <div id="speech-score" class="speech-score" aria-label="口语匹配度">
+              <strong>--</strong>
+              <small>匹配度</small>
+            </div>
+            <button id="record-button" class="record-button" type="button">
+              <span class="mic-icon" aria-hidden="true">●</span>
+              <span id="record-label">开始跟读</span>
+            </button>
+          </div>
+
+          <p id="speech-status" class="speech-status" role="status">
+            点击按钮，用自然语速读出上面的完整句子
+          </p>
+
+          <div id="transcript-box" class="transcript-box" hidden>
+            <span>我听到的是</span>
+            <p id="transcript-text"></p>
+          </div>
+
+          <div id="word-feedback" class="word-feedback" aria-label="逐词反馈"></div>
+
+          <div class="speech-actions">
+            <button id="model-button" type="button" class="outline-button">
+              <span aria-hidden="true">🔊</span> 听示范
+            </button>
+            <button id="speech-next-button" type="button" class="primary-button compact">
+              换一句 <span aria-hidden="true">→</span>
+            </button>
+          </div>
+
+          <p id="browser-note" class="browser-note" hidden>
+            当前浏览器不支持语音识别。请用最新版 Chrome 或 Edge，并通过本地服务器打开游戏。
+          </p>
+        </section>
+      </section>
+
+      <footer>
+        <p id="keyboard-tip">按 <kbd>Enter</kbd> 检查答案，再按一次进入下一题</p>
+        <div class="footer-actions">
+          <span id="network-status" class="network-status" aria-live="polite"></span>
+          <button id="reset-button" type="button">重置本次进度</button>
+        </div>
+      </footer>
+    </main>
+
+    <div id="placement-modal" class="modal-backdrop" hidden>
+      <section
+        class="placement-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="placement-title"
+        aria-describedby="placement-description"
+      >
+        <button id="placement-close-button" class="modal-close" type="button" aria-label="关闭能力测试">×</button>
+
+        <div id="placement-intro" class="placement-view">
+          <span class="modal-kicker">IELTS 6.5 PATH</span>
+          <div class="placement-hero-icon" aria-hidden="true">◎</div>
+          <h2 id="placement-title">先找到适合你的起点</h2>
+          <p id="placement-description">
+            用 12 道填词题了解当前词汇与语法基础，约需 3 分钟。结果仅用于安排游戏难度，不是官方雅思成绩预测。
+          </p>
+          <ul class="placement-features">
+            <li><span>12</span> 道渐进式题目</li>
+            <li><span>5</span> 个学习级别</li>
+            <li><span>0</span> 账号与隐私负担</li>
+          </ul>
+          <button id="placement-start-button" class="primary-button" type="button">
+            开始能力测试 <span aria-hidden="true">→</span>
+          </button>
+          <button id="placement-skip-button" class="modal-text-button" type="button">
+            暂时跳过，先从 L3 开始
+          </button>
+        </div>
+
+        <div id="placement-test" class="placement-view" hidden>
+          <div class="placement-progress-row">
+            <span id="placement-count">1 / 12</span>
+            <span>能力测试</span>
+          </div>
+          <div class="placement-progress"><span id="placement-progress-fill"></span></div>
+          <p id="placement-stage-label" class="modal-kicker">基础理解</p>
+          <h2 id="placement-sentence" class="placement-sentence"></h2>
+          <p class="placement-guide">输入最合适的一个英文单词</p>
+          <form id="placement-form" novalidate>
+            <label class="sr-only" for="placement-input">能力测试答案</label>
+            <input
+              id="placement-input"
+              type="text"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="Type one word…"
+            />
+            <p id="placement-feedback" class="placement-feedback" role="status"></p>
+            <button class="primary-button" type="submit">
+              确认并继续 <span aria-hidden="true">→</span>
+            </button>
+          </form>
+        </div>
+
+        <div id="placement-result" class="placement-view" hidden>
+          <span class="modal-kicker">YOUR STARTING POINT</span>
+          <div id="placement-result-mark" class="result-mark">L3</div>
+          <h2 id="placement-result-title">目标 5.5</h2>
+          <p id="placement-result-description"></p>
+          <div class="result-summary">
+            <div><strong id="placement-correct">0 / 12</strong><small>答对题数</small></div>
+            <div><strong>6.5</strong><small>目标路线</small></div>
+          </div>
+          <p class="result-note">这是游戏学习分级，不代表正式雅思分数。</p>
+          <button id="placement-use-button" class="primary-button" type="button">
+            使用这个级别开始练习 <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="script.js"></script>
+  </body>
+</html>
